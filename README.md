@@ -60,7 +60,7 @@ For a local clone, install Node.js 18 or newer and pnpm 10 or newer. You also ne
 Clone the repository and install the locked dependencies:
 
 ```bash
-git clone <your-repository-url> emojicrypt
+git clone https://github.com/SOMAIAH07/EmojiCrypt-Web.git
 cd emojicrypt
 pnpm install
 touch .env
