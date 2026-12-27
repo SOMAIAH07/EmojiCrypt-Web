@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const uploaded = new Map<string, Buffer>();
+const { uploaded, savedFiles } = vi.hoisted(() => ({
+  uploaded: new Map<string, Buffer>(),
+  savedFiles: new Map<number, { userId: number; filename: string; storageKey: string }>(),
+}));
 
 vi.mock("./storage", () => ({
   storagePut: vi.fn(async (key: string, data: Buffer | Uint8Array) => {
@@ -9,6 +12,22 @@ vi.mock("./storage", () => ({
     return { key, url: `/manus-storage/${key}` };
   }),
   storageGetSignedUrl: vi.fn(async (key: string) => `https://storage.test/${encodeURIComponent(key)}`),
+}));
+
+vi.mock("./db", () => ({
+  createEncryptedFile: vi.fn(async (file: { userId: number; filename: string; storageKey: string }) => {
+    const fileId = savedFiles.size + 1;
+    savedFiles.set(fileId, file);
+    return fileId;
+  }),
+  getEncryptedFileForUser: vi.fn(async (fileId: number, userId: number) => {
+    const file = savedFiles.get(fileId);
+    return file?.userId === userId ? file : undefined;
+  }),
+  getHistory: vi.fn(async () => []),
+  getStats: vi.fn(async () => ({ totalEncrypted: 0, totalDecrypted: 0, filesEncrypted: 0, filesDecrypted: 0 })),
+  getUserById: vi.fn(async () => undefined),
+  recordActivity: vi.fn(async () => undefined),
 }));
 
 import { appRouter } from "./routers";
@@ -38,6 +57,7 @@ function createContext(): TrpcContext {
 describe("EmojiCrypt app procedures", () => {
   afterEach(() => {
     uploaded.clear();
+    savedFiles.clear();
     vi.restoreAllMocks();
   });
 
